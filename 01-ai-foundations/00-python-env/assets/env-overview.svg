@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="502" viewBox="0 0 880 502" role="img" aria-labelledby="title desc">
+  <title id="title">本仓库的环境方案</title>
+  <desc id="desc">分三层。本地开发（Mac）：项目目录用项目自己的 .venv，其他目录用共用环境 ~/.venvs/ai，zsh 在 cd 时自动切换。代码同步（GitHub）：项目代码和 requirements.txt 用 git push 推到 GitHub 仓库。云端训练（AutoDL，需要时再租用）：git clone 后 pip install -r requirements.txt，用镜像自带的 PyTorch 和 CUDA 后台训练。贯穿各层的有清华 PyPI 镜像、requirements.txt 依赖清单和 AutoDL 学术加速。</desc>
+  <style>
+    text { font-family: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #14171a; letter-spacing: 0; }
+    .title { font-size: 18px; font-weight: 800; }
+    .layer { font-size: 14px; font-weight: 700; }
+    .sub { font-size: 12px; fill: #2b343a; }
+    .label { font-size: 14px; font-weight: 700; }
+    .detail { font-size: 12px; }
+    .rule { font-size: 13px; }
+    .strong { font-weight: 700; }
+    .code { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; }
+    .edge { font-size: 12px; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+    .legend { font-size: 12px; }
+    .node { fill: #fff; stroke: #20262b; stroke-width: 2; }
+    .planned { stroke-dasharray: 6 4; }
+    .arrows path { fill: none; stroke: #20262b; stroke-width: 1.8; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#20262b"/>
+    </marker>
+  </defs>
+
+  <!-- 画板与标题条 -->
+  <rect x="1" y="1" width="878" height="500" fill="#fff" stroke="#20262b" stroke-width="2"/>
+  <rect x="2" y="2" width="876" height="43" fill="#dcecf2"/>
+  <line x1="1" y1="45" x2="879" y2="45" stroke="#20262b" stroke-width="2"/>
+  <text class="title" x="440" y="30" text-anchor="middle">本仓库的环境方案</text>
+
+  <!-- 第 1 层：本地开发 -->
+  <rect x="16" y="60" width="656" height="128" fill="#f6fbf2" stroke="#8fcf5d" stroke-width="1.5"/>
+  <rect x="16" y="60" width="92" height="128" fill="#8fcf5d"/>
+  <text class="layer" x="62" y="120" text-anchor="middle">本地开发</text>
+  <text class="sub" x="62" y="140" text-anchor="middle">Mac</text>
+
+  <rect class="node" x="122" y="72" width="536" height="40"/>
+  <text class="rule" x="390" y="97" text-anchor="middle"><tspan class="strong">zsh 自动切换：</tspan>cd 时，有 <tspan class="code">.venv</tspan> 就用项目环境，没有就用共用环境</text>
+
+  <rect class="node" x="122" y="122" width="258" height="52"/>
+  <text class="label" x="251" y="144" text-anchor="middle">项目目录</text>
+  <text class="detail" x="251" y="164" text-anchor="middle">用项目自己的 <tspan class="code">.venv</tspan></text>
+
+  <rect class="node" x="420" y="122" width="238" height="52"/>
+  <text class="label" x="539" y="144" text-anchor="middle">其他目录</text>
+  <text class="detail" x="539" y="164" text-anchor="middle">用共用环境 <tspan class="code">~/.venvs/ai</tspan></text>
+
+  <!-- 第 2 层：代码同步 -->
+  <rect x="16" y="228" width="656" height="84" fill="#effafa" stroke="#72ced0" stroke-width="1.5"/>
+  <rect x="16" y="228" width="92" height="84" fill="#72ced0"/>
+  <text class="layer" x="62" y="266" text-anchor="middle">代码同步</text>
+  <text class="sub" x="62" y="286" text-anchor="middle">GitHub</text>
+
+  <rect class="node" x="122" y="244" width="258" height="52"/>
+  <text class="label" x="251" y="266" text-anchor="middle">GitHub 仓库</text>
+  <text class="detail" x="251" y="286" text-anchor="middle">代码 + <tspan class="code">requirements.txt</tspan></text>
+
+  <!-- 第 3 层：云端训练（需要时再租用，虚线） -->
+  <rect x="16" y="352" width="656" height="96" fill="#f1f8fa" stroke="#7cb7c8" stroke-width="1.5"/>
+  <rect x="16" y="352" width="92" height="96" fill="#7cb7c8"/>
+  <text class="layer" x="62" y="396" text-anchor="middle">云端训练</text>
+  <text class="sub" x="62" y="416" text-anchor="middle">AutoDL</text>
+
+  <rect class="node planned" x="122" y="374" width="258" height="52"/>
+  <text class="label" x="251" y="396" text-anchor="middle">安装依赖</text>
+  <text class="detail" x="251" y="416" text-anchor="middle"><tspan class="code">pip install -r requirements.txt</tspan></text>
+
+  <rect class="node planned" x="420" y="374" width="238" height="52"/>
+  <text class="label" x="539" y="396" text-anchor="middle">后台训练（nohup）</text>
+  <text class="detail" x="539" y="416" text-anchor="middle">用镜像自带的 PyTorch + CUDA</text>
+
+  <!-- 右侧：贯穿各层 -->
+  <rect x="686" y="60" width="178" height="388" fill="#f5f6f7" stroke="#c7cdd1" stroke-width="1.5"/>
+  <rect x="686" y="60" width="178" height="36" fill="#c7cdd1"/>
+  <text class="layer" x="775" y="83" text-anchor="middle">贯穿各层</text>
+
+  <rect class="node" x="700" y="110" width="150" height="64"/>
+  <text class="label" x="775" y="138" text-anchor="middle">国内镜像</text>
+  <text class="detail" x="775" y="158" text-anchor="middle">pip、uv 都用清华源</text>
+
+  <rect class="node" x="700" y="238" width="150" height="64"/>
+  <text class="label" x="775" y="266" text-anchor="middle">依赖清单</text>
+  <text class="detail" x="775" y="286" text-anchor="middle"><tspan class="code">requirements.txt</tspan></text>
+
+  <rect class="node planned" x="700" y="368" width="150" height="64"/>
+  <text class="label" x="775" y="396" text-anchor="middle">学术加速</text>
+  <text class="detail" x="775" y="416" text-anchor="middle">加速访问 GitHub</text>
+
+  <!-- 箭头：代码和依赖清单的流向 -->
+  <g class="arrows">
+    <path d="M251 174 V242"/>
+    <path d="M251 296 V372"/>
+  </g>
+  <text class="edge" x="261" y="212">git push</text>
+  <text class="edge" x="261" y="336">git clone</text>
+
+  <!-- 图例 -->
+  <line x1="16" y1="458" x2="864" y2="458" stroke="#cbd3d9" stroke-width="1"/>
+  <rect class="node" x="16" y="472" width="28" height="16"/>
+  <text class="legend" x="52" y="485">实线框：已配置好</text>
+  <rect class="node planned" x="180" y="472" width="28" height="16"/>
+  <text class="legend" x="216" y="485">虚线框：在 AutoDL 上，需要时再租用</text>
+  <g class="arrows"><path d="M470 480 H504"/></g>
+  <text class="legend" x="514" y="485">箭头：代码和依赖清单的流向</text>
+</svg>
