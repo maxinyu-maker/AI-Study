@@ -1,4 +1,4 @@
-# 07 · Linux 复习笔记
+# 05 · Linux 复习笔记
 
 [01 · AI 基础](../README.md) ｜ 相关：[环境准备 · 在 AutoDL 上训练](../00-python-env/environment.md#33-在-autodl-上训练)
 

@@ -14,7 +14,8 @@ AI 学习笔记：从 AI 基础到 NLP、Agent 开发。文章和示例都是自
 
 - [Python 基础复习笔记（10 章，附读代码题）](01-ai-foundations/00-python-env/README.md) · [环境准备](01-ai-foundations/00-python-env/environment.md)
 - [NumPy、Pandas 与 Matplotlib 复习笔记（3 篇 22 章，用 NBA 球员数据画图）](01-ai-foundations/01-numpy-pandas-matplotlib/README.md)：[NumPy](01-ai-foundations/01-numpy-pandas-matplotlib/numpy.md) · [Pandas](01-ai-foundations/01-numpy-pandas-matplotlib/pandas.md) · [Matplotlib 与 Seaborn](01-ai-foundations/01-numpy-pandas-matplotlib/matplotlib.md)
-- [数学基础复习笔记（4 篇 23 章，附课件勘误）](01-ai-foundations/02-math/README.md)：[线性代数](01-ai-foundations/02-math/linear-algebra.md) · [概率与统计](01-ai-foundations/02-math/probability.md) · [信息论](01-ai-foundations/02-math/information-theory.md) · [微积分与最优化](01-ai-foundations/02-math/optimization.md)
+- [数学基础复习笔记（4 篇 22 章，附课件勘误）](01-ai-foundations/02-math/README.md)：[线性代数](01-ai-foundations/02-math/01-linear-algebra.md) · [概率与统计](01-ai-foundations/02-math/02-probability.md) · [信息论](01-ai-foundations/02-math/03-information-theory.md) · [微积分与最优化](01-ai-foundations/02-math/04-optimization.md)
+- [PyTorch 复习笔记（10 章，附 notebook 勘误）](01-ai-foundations/03-pytorch/README.md)
 
 ## 目录约定
 

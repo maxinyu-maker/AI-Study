@@ -4,7 +4,7 @@
 
 | 文件 | 内容 | 对应笔记 |
 | --- | --- | --- |
-| [make_figures.py](make_figures.py) | 生成 `../assets/` 里的 5 张插图：范数单位圆、常见分布、熵与交叉熵曲线、学习率对比、BGD / 小批量 / SGD 路径 | [线性代数 2](../linear-algebra.md#ch02)、[概率 5](../probability.md#ch05)、[信息论 1](../information-theory.md#ch01)、[最优化 3](../optimization.md#ch03)、[最优化 4](../optimization.md#ch04) |
+| [make_figures.py](make_figures.py) | 生成 `../assets/` 里的 10 张插图：范数单位圆、PCA 主成分；离散分布、二项与泊松、连续分布、最大似然曲线；熵与交叉熵曲线、信息论总结图；学习率对比、BGD / 小批量 / SGD 路径 | [线性代数 2](../01-linear-algebra.md#ch02)、[3](../01-linear-algebra.md#ch03)；[概率 4](../02-probability.md#ch04)、[5](../02-probability.md#ch05)、[6](../02-probability.md#ch06)；[信息论 1](../03-information-theory.md#ch01)、[6](../03-information-theory.md#ch06)；[最优化 3](../04-optimization.md#ch03)、[4](../04-optimization.md#ch04) |
 
 > [!WARNING]
 > **运行前注意**

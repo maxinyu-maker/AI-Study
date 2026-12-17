@@ -1,6 +1,6 @@
 # 线性代数与矩阵论 复习笔记
 
-[02 · 数学基础](README.md) ｜ **线性代数** ｜ [概率与统计](probability.md) ｜ [信息论](information-theory.md) ｜ [微积分与最优化](optimization.md)
+[02 · 数学基础](README.md) ｜ **线性代数** ｜ [概率与统计](02-probability.md) ｜ [信息论](03-information-theory.md) ｜ [微积分与最优化](04-optimization.md)
 
 > [!TIP]
 > **复习方法：先回答下面目录里的问题，答不上来再点进那一章。**
@@ -15,11 +15,10 @@
 | :-: | --- | --- |
 | 1 | [🧱 标量、向量、矩阵与张量](#ch01) | 一批 32 张 224×224 的彩色图片，是几阶张量？形状是什么？ |
 | 2 | [📏 范数](#ch02) | 向量 `[3, -4]` 的 L1、L2、L∞ 范数分别是多少？ |
-| 3 | [🧬 特征分解](#ch03) | 什么样的矩阵不能做特征分解？ |
-| 4 | [🪓 奇异值分解 SVD](#ch04) | 2×3 的矩阵做 SVD，$U$、$D$、$V^T$ 分别是什么形状？ |
-| 5 | [🔄 伪逆与最小二乘](#ch05) | 3 个方程、2 个未知数没有精确解，伪逆给出的是什么解？ |
-| 6 | [📐 距离：曼哈顿、欧氏、闵氏、切比雪夫](#ch06) | 闵氏距离的 $p$ 取 1、2、∞ 分别变成哪种距离？ |
-| 7 | [🧭 相似度：余弦、汉明、杰卡德](#ch07) | `[1, 2, 3]` 和 `[2, 4, 6]` 的余弦相似度是多少？欧氏距离是 0 吗？ |
+| 3 | [🧬 矩阵分解：特征分解、SVD 与 PCA](#ch03) | 特征分解和 SVD 有什么区别？PCA 和 SVD 是什么关系？ |
+| 4 | [🔄 求逆与伪逆](#ch04) | 怎么判断一个矩阵能不能求逆？不可逆时伪逆给出什么解？ |
+| 5 | [📐 距离：曼哈顿、欧氏、闵氏、切比雪夫](#ch05) | 闵氏距离的 $p$ 取 1、2、∞ 分别变成哪种距离？ |
+| 6 | [🧭 相似度：余弦、汉明、杰卡德](#ch06) | `[1, 2, 3]` 和 `[2, 4, 6]` 的余弦相似度是多少？欧氏距离是 0 吗？ |
 
 本篇所有代码都先执行：
 
@@ -100,7 +99,7 @@ print(batch.reshape(8, 512, 32, 128).transpose(0, 2, 1, 3).shape)
 ## 📏 2. 范数
 
 > [!NOTE]
-> **读法**：范数 $\lVert\boldsymbol{x}\rVert$ 衡量向量的「长度」（大小）。下标 $p$ 决定怎么算长度；两个向量相减再取范数，就是它们之间的**距离**（[第 6 章](#ch06)）。
+> **读法**：范数 $\lVert\boldsymbol{x}\rVert$ 衡量向量的「长度」（大小）。下标 $p$ 决定怎么算长度；两个向量相减再取范数，就是它们之间的**距离**（[第 5 章](#ch05)）。
 
 | 范数 | 公式 | NumPy | 含义 / 用途 |
 | --- | --- | --- | --- |
@@ -161,10 +160,14 @@ L1 = 0.5 + 0.5 + 2 + 0 = 3；L2 的平方 = 0.25 + 0.25 + 4 + 0 = 4.5（这就�
 
 <a id="ch03"></a>
 
-## 🧬 3. 特征分解
+## 🧬 3. 矩阵分解：特征分解、SVD 与 PCA
 
 > [!NOTE]
-> **读法**：$\mathbf{A}\boldsymbol{v}=\lambda\boldsymbol{v}$ 说的是：矩阵 $\mathbf{A}$ 作用在 $\boldsymbol{v}$ 上，**方向不变，只伸缩 $\lambda$ 倍**。这样的 $\boldsymbol{v}$ 叫特征向量，$\lambda$ 叫特征值。
+> **读法**：矩阵分解就是把一个矩阵拆成几个简单矩阵的乘积，看清它到底在做什么。本章按顺序讲：3.1 **特征分解**（只能用于方阵）→ 3.2 **奇异值分解 SVD**（推广到任意矩阵）→ 3.3 **两者的关系** → 3.4 两者最重要的应用 **PCA**。
+
+### 3.1 特征分解
+
+$\mathbf{A}\boldsymbol{v}=\lambda\boldsymbol{v}$ 说的是：矩阵 $\mathbf{A}$ 作用在 $\boldsymbol{v}$ 上，**方向不变，只伸缩 $\lambda$ 倍**。这样的 $\boldsymbol{v}$ 叫特征向量，$\lambda$ 叫特征值。
 
 | 概念 | 公式 | 说明 |
 | --- | --- | --- |
@@ -194,13 +197,13 @@ print(np.linalg.eigvals(R))                    # → [0.+1.j 0.-1.j]（没有方
 ```
 
 > [!WARNING]
-> - 只有**可对角化**的方阵才能特征分解（课件原话）。非方阵不行，要用 [SVD](#ch04)；像 `J` 这样特征向量不够的方阵也不行。
+> - 只有**可对角化**的方阵才能特征分解（课件原话）。非方阵不行，要用 SVD（3.2）；像 `J` 这样特征向量不够的方阵也不行。
 > - 特征向量是 `Q` 的**列**，不是行：第 $i$ 个特征向量是 `Q[:, i]`。
 > - `eig` 返回的特征值**不保证顺序**，`eigh` 按从小到大排；特征向量的正负号也不唯一（$-\boldsymbol{v}$ 同样满足等式）。
 > - 实数矩阵也可能有复数特征值（如旋转矩阵 `R`）。
 
 > [!TIP]
-> **在大模型里**：PCA 降维就是对协方差矩阵（实对称）做特征分解，取最大的几个特征值对应的方向；RoPE 位置编码用的是一组二维旋转，正是 `R` 这类特征值是复数的矩阵。
+> **在大模型里**：PCA 降维就是对协方差矩阵（实对称）做特征分解，取最大的几个特征值对应的方向（3.4）；RoPE 位置编码用的是一组二维旋转，正是 `R` 这类特征值是复数的矩阵。
 
 🧪 **读代码题**：打印什么？
 
@@ -222,16 +225,9 @@ print(np.trace(A), lam.sum(), np.linalg.det(A).round(4), lam.prod())
 
 </details>
 
-<p align="right"><a href="#toc">⬆ 回到目录</a></p>
+### 3.2 奇异值分解 SVD
 
----
-
-<a id="ch04"></a>
-
-## 🪓 4. 奇异值分解 SVD
-
-> [!NOTE]
-> **读法**：SVD 是特征分解的推广：**任意** $m\times n$ 矩阵都能分解成「旋转 × 伸缩 × 旋转」。伸缩的倍数就是奇异值，从大到小排，越大越重要。
+SVD 是特征分解的推广：**任意** $m\times n$ 矩阵都能分解成「旋转 × 伸缩 × 旋转」。伸缩的倍数就是奇异值，从大到小排，越大越重要。
 
 $$
 \underset{m\times n}{\mathbf{A}}=\underset{m\times m}{\mathbf{U}}\;\underset{m\times n}{\mathbf{D}}\;\underset{n\times n}{\mathbf{V}^T}
@@ -287,26 +283,185 @@ $\mathbf{B}$ 是 4096×8，$\mathbf{A}$ 是 8×4096，加起来 65536 个参数�
 
 </details>
 
+### 3.3 特征分解和 SVD 的关系
+
+一句话：**特征分解只能用于（可对角化的）方阵，SVD 把它推广到了任意矩阵**，代价是要用两组不同的方向（$\mathbf{U}$ 和 $\mathbf{V}$），而不是一组（$\mathbf{Q}$）。
+
+| | 特征分解 | 奇异值分解 SVD |
+| --- | --- | --- |
+| 适用矩阵 | 可对角化的**方阵** | **任意** $m\times n$ 矩阵 |
+| 公式 | $\mathbf{A}=\mathbf{Q}\boldsymbol{\Lambda}\mathbf{Q}^{-1}$ | $\mathbf{A}=\mathbf{U}\mathbf{D}\mathbf{V}^T$ |
+| 用几组方向 | 一组：$\mathbf{Q}$ 的列（特征向量） | 两组：$\mathbf{V}$ 的列（输入空间的方向）、$\mathbf{U}$ 的列（输出空间的方向） |
+| 方向之间是否垂直 | 一般不垂直；实对称矩阵才垂直 | 总是垂直（$\mathbf{U}$、$\mathbf{V}$ 都是正交矩阵） |
+| 对角线上的数 | 特征值 $\lambda$：可正可负，可能是复数，不排序 | 奇异值 $\sigma$：非负实数，从大到小排 |
+| 几何含义 | 沿每个特征向量的方向伸缩 $\lambda$ 倍 | 先旋转（$\mathbf{V}^T$），再沿坐标轴伸缩 $\sigma$ 倍（$\mathbf{D}$），最后再旋转（$\mathbf{U}$） |
+| NumPy | `np.linalg.eig` / `eigh` | `np.linalg.svd` |
+
+三条具体关系：
+
+1. **SVD 可以用特征分解算出来**：把 $\mathbf{A}=\mathbf{U}\mathbf{D}\mathbf{V}^T$ 代进 $\mathbf{A}^T\mathbf{A}$：
+   $$\mathbf{A}^T\mathbf{A}=\mathbf{V}\mathbf{D}^T\mathbf{U}^T\mathbf{U}\mathbf{D}\mathbf{V}^T=\mathbf{V}(\mathbf{D}^T\mathbf{D})\mathbf{V}^T$$
+   这正是对称矩阵 $\mathbf{A}^T\mathbf{A}$ 的特征分解。所以 $\mathbf{V}$ 的列是 $\mathbf{A}^T\mathbf{A}$ 的特征向量，奇异值的平方 $\sigma_i^2$ 是 $\mathbf{A}^T\mathbf{A}$ 的特征值；同理 $\mathbf{U}$ 的列是 $\mathbf{A}\mathbf{A}^T$ 的特征向量。
+2. **对称且特征值都 ≥ 0 的矩阵（半正定，比如协方差矩阵），两种分解是同一个东西**：$\mathbf{U}=\mathbf{V}=\mathbf{Q}$，$\sigma_i=\lambda_i$。这就是 PCA 用哪种方法算都一样的原因（3.4）。
+3. **对称但有负特征值的矩阵**：奇异值是特征值的绝对值，$\sigma_i=\lvert\lambda_i\rvert$。
+
+```python
+A = np.array([[3., 2., 2.], [2., 3., -2.]])
+U, s, Vt = np.linalg.svd(A)
+lam, V = np.linalg.eigh(A.T @ A)               # AᵀA 是 3×3 对称矩阵
+print(lam[::-1].round(4), s ** 2)              # → [25.  9.  0.] [25.  9.]（AᵀA 的特征值 = 奇异值的平方）
+print(np.abs(V[:, ::-1][:, :2].T).round(4))    # → [[0.7071 0.7071 0.    ] [0.2357 0.2357 0.9428]]
+print(np.abs(Vt[:2]).round(4))                 # → [[0.7071 0.7071 0.    ] [0.2357 0.2357 0.9428]]（方向相同）
+
+S = np.array([[2., 1.], [1., 2.]])             # 对称，特征值都为正
+print(np.linalg.eigh(S)[0][::-1], np.linalg.svd(S)[1])   # → [3. 1.] [3. 1.]（完全一样）
+B = np.array([[1., 2.], [2., 1.]])             # 对称，但有负特征值
+print(np.linalg.eigh(B)[0][::-1], np.linalg.svd(B)[1])   # → [ 3. -1.] [3. 1.]（奇异值 = |特征值|）
+```
+
+> [!WARNING]
+> - 比较方向时只看绝对值（上面用了 `np.abs`）：特征向量和奇异向量的正负号都不唯一。
+> - 一般的方阵，奇异值**不等于**特征值的绝对值，只有对称矩阵才有关系 2、3。
+> - 用 $\mathbf{A}^T\mathbf{A}$ 的特征分解算 SVD 只适合理解：算 $\mathbf{A}^T\mathbf{A}$ 会把条件数平方、放大误差，实际直接调用 `np.linalg.svd`。
+
+
+### 3.4 PCA：两种分解最重要的应用
+
+**PCA（主成分分析）** 是一种降维方法：在数据里找方差最大的几个方向（主成分），把数据投影上去，用更少的维度保留尽量多的信息。
+
+**SVD** 是一种矩阵分解方法（3.2），对任意矩阵都能做。
+
+两者的关系一句话：**PCA 是目的，SVD 是最常用的计算工具**。对去均值后的数据矩阵 $\mathbf{X}_c$（$n$ 个样本 × $d$ 个特征）做 SVD，$\mathbf{X}_c=\mathbf{U}\mathbf{D}\mathbf{V}^T$，PCA 要的东西全都在里面：
+
+| PCA 要的东西 | 方法一：协方差矩阵的特征分解 | 方法二：数据矩阵的 SVD |
+| --- | --- | --- |
+| 先做什么 | 去均值，算协方差矩阵 $\mathbf{C}=\frac{1}{n-1}\mathbf{X}_c^T\mathbf{X}_c$（$d\times d$） | 去均值，直接对 $\mathbf{X}_c$（$n\times d$）做 SVD |
+| 主成分方向 | $\mathbf{C}$ 的特征向量 | $\mathbf{V}$ 的列（右奇异向量） |
+| 每个方向的方差 | $\mathbf{C}$ 的特征值 $\lambda_i$ | $\sigma_i^2/(n-1)$ |
+| 降到 $k$ 维后的坐标 | $\mathbf{X}_c\mathbf{V}_k$ | $\mathbf{U}_k\mathbf{D}_k$（同一个结果） |
+| 优缺点 | 好理解；要先算 $\mathbf{X}_c^T\mathbf{X}_c$，会放大误差 | 不用算协方差矩阵，数值更稳定；**scikit-learn 的 PCA 用的就是 SVD** |
+
+两者的区别：
+
+| | PCA | SVD |
+| --- | --- | --- |
+| 是什么 | 一种**数据分析 / 降维方法** | 一种**矩阵分解** |
+| 输入 | 数据集（样本 × 特征），**必须先去均值** | 任意矩阵，不需要去均值 |
+| 结果 | 主成分方向、各方向的方差占比、降维后的数据 | $\mathbf{U}$、$\mathbf{D}$、$\mathbf{V}^T$ 三个矩阵 |
+| 用途 | 降维、可视化（把 768 维 embedding 画到 2 维平面）、去噪、去掉相关特征 | PCA 的计算、低秩近似 / 压缩（LoRA）、求伪逆、推荐系统的矩阵分解、潜在语义分析（LSA） |
+
+![左图：二维相关数据上画出两个主成分方向，第 1 主成分沿数据拉长的方向，方差 4.27，第 2 主成分与之垂直，方差 0.36；右图：投影到第 1 主成分后只剩一维，保留了 92% 的方差](assets/la-pca.png)
+
+<sub>图：300 个二维样本。PCA 找到数据最「长」的方向，只保留这一个方向，就从 2 维降到 1 维，丢掉的信息只有 8%。生成代码见 [code/make_figures.py](code/make_figures.py)。</sub>
+
+```python
+rng = np.random.default_rng(0)
+X = rng.multivariate_normal([0, 0], [[3, 1.8], [1.8, 1.6]], 300)   # 300 个样本、2 个相关的特征
+Xc = X - X.mean(axis=0)                        # 第 1 步：去均值（每一列减去该列的均值）
+
+# 方法一：协方差矩阵的特征分解
+C = np.cov(Xc, rowvar=False)                   # 2×2 协方差矩阵
+lam, Q = np.linalg.eigh(C)
+lam, Q = lam[::-1], Q[:, ::-1]                 # eigh 从小到大排，翻转成从大到小
+
+# 方法二：SVD
+U, s, Vt = np.linalg.svd(Xc, full_matrices=False)
+
+print(lam, s ** 2 / (len(X) - 1))              # → [4.2704 0.3601] [4.2704 0.3601]（方差一样）
+print(Q.T)                                     # → [[-0.8282 -0.5604] [ 0.5604 -0.8282]]
+print(Vt)                                      # → [[ 0.8282  0.5604] [-0.5604  0.8282]]（方向一样，只差正负号）
+print(lam / lam.sum())                         # → [0.9222 0.0778]（第 1 主成分解释了 92% 的方差）
+
+Z = Xc @ Vt[0]                                 # 降到 1 维：投影到第 1 主成分上
+print(Z.shape, np.allclose(Z, U[:, 0] * s[0])) # → (300,) True（就是 U·D 的第一列）
+```
+
+> [!WARNING]
+> - PCA **必须先去均值**，否则第 1 主成分会指向「原点到数据中心」的方向，而不是方差最大的方向。各特征单位不同时还要先标准化（除以标准差），否则数值大的特征会主导结果。
+> - 特征向量 / 奇异向量的**正负号不唯一**：方法一和方法二的方向可能正好相反，都是对的。
+> - PCA 只能找**线性**方向；数据分布成弯曲的形状时，要用 t-SNE、UMAP 这类非线性降维方法。
+> - 降维后的每一维是原特征的组合，没有原来特征那样直接的含义。
+
+> [!TIP]
+> **在大模型里**：想看 embedding 有没有学到语义，常用 PCA 把几百上千维的词向量降到 2 维画散点图；LoRA 用的是 SVD「低秩近似」这一面；研究模型内部表示时，也常对隐藏层激活做 PCA，看信息集中在哪几个方向上。
+
 <p align="right"><a href="#toc">⬆ 回到目录</a></p>
 
 ---
 
-<a id="ch05"></a>
+<a id="ch04"></a>
 
-## 🔄 5. 伪逆与最小二乘
+## 🔄 4. 求逆与伪逆
 
 > [!NOTE]
-> **读法**：解方程 $\mathbf{A}\boldsymbol{x}=\boldsymbol{y}$，如果 $\mathbf{A}$ 可逆，$\boldsymbol{x}=\mathbf{A}^{-1}\boldsymbol{y}$。可不是方阵、或者不可逆时，就找一个矩阵 $\mathbf{B}$ 让 $\boldsymbol{x}=\mathbf{B}\boldsymbol{y}$「尽量好」——这个 $\mathbf{B}$ 就是 Moore-Penrose 伪逆 $\mathbf{A}^+$。
+> **读法**：这一章回答两个问题：① 一个矩阵**能不能求逆**、怎么求；② 不能求逆时用**伪逆**，它给出什么解。两件事都能用上一章的 SVD 看清楚：奇异值里有 0 就不可逆；把奇异值全部取倒数就是逆，只把非零的取倒数就是伪逆。
+
+### 4.1 怎么判断矩阵可不可逆
+
+逆矩阵 $\mathbf{A}^{-1}$ 满足 $\mathbf{A}\mathbf{A}^{-1}=\mathbf{A}^{-1}\mathbf{A}=\mathbf{I}$。前提是 $\mathbf{A}$ 必须是**方阵**（$n\times n$）。对方阵，下面这些条件是**等价**的，满足一条就全部满足：
+
+| 判断方法 | 可逆的条件 | NumPy | 实际怎么用 |
+| --- | --- | --- | --- |
+| 行列式 | $\det(\mathbf{A})\neq0$ | `np.linalg.det(A)` | 课本最常用；数值计算里不可靠（见易错） |
+| 秩 | $\operatorname{rank}(\mathbf{A})=n$（满秩），各行（列）线性无关 | `np.linalg.matrix_rank(A) == n` | **推荐**，内部用 SVD 判断 |
+| 特征值 | 没有等于 0 的特征值 | `np.linalg.eigvals(A)` | 和行列式等价：$\det(\mathbf{A})=\prod\lambda_i$ |
+| 奇异值 | 最小奇异值 $\sigma_{\min}>0$ | `np.linalg.svd(A, compute_uv=False)` | 能看出「离不可逆有多近」 |
+| 条件数 | $\kappa=\sigma_{\max}/\sigma_{\min}$ 不是特别大 | `np.linalg.cond(A)` | **推荐**；$\kappa$ 达到 $10^{12}$ 以上就当作不可逆 |
+| 方程组 | $\mathbf{A}\boldsymbol{x}=\boldsymbol{0}$ 只有零解 | — | 理解用：有非零解说明某些列能互相抵消 |
+
+不可逆的矩阵也叫**奇异矩阵**。直观上：某一行（列）能被其他行（列）组合出来，信息就重复了，矩阵把空间「压扁」了一个维度，压扁之后没法再还原。
+
+### 4.2 怎么求逆
+
+| 方法 | 公式 | 说明 |
+| --- | --- | --- |
+| 2×2 公式 | $\begin{bmatrix}a&b\\c&d\end{bmatrix}^{-1}=\dfrac{1}{ad-bc}\begin{bmatrix}d&-b\\-c&a\end{bmatrix}$ | 主对角线互换，副对角线变号，再除以行列式；手算记这个就够 |
+| 初等行变换（高斯-约当消元） | $[\mathbf{A}\mid\mathbf{I}]\to[\mathbf{I}\mid\mathbf{A}^{-1}]$ | 把 $\mathbf{A}$ 和单位矩阵并排写，对整行做变换把左边变成 $\mathbf{I}$，右边就是逆；课本上 3×3 以上的手算方法 |
+| 伴随矩阵 | $\mathbf{A}^{-1}=\dfrac{1}{\det\mathbf{A}}\operatorname{adj}(\mathbf{A})$ | 2×2 公式就是它的特例；计算量大，只用于推导 |
+| 特征分解 | $\mathbf{A}^{-1}=\mathbf{Q}\boldsymbol{\Lambda}^{-1}\mathbf{Q}^{-1}$ | 特征值取倒数；对称矩阵 $\mathbf{Q}^{-1}=\mathbf{Q}^T$ |
+| SVD | $\mathbf{A}^{-1}=\mathbf{V}\mathbf{D}^{-1}\mathbf{U}^T$ | 奇异值取倒数；有奇异值为 0 时取不了倒数，就引出了伪逆（4.3） |
+| NumPy | `np.linalg.inv(A)` | 解方程 $\mathbf{A}\boldsymbol{x}=\boldsymbol{b}$ 时用 `np.linalg.solve(A, b)`，不要先求逆再乘 |
+
+```python
+A = np.array([[2., 1.], [1., 3.]])            # 可逆
+S = np.array([[1., 2.], [2., 4.]])            # 第二行是第一行的 2 倍，不可逆
+
+print(np.linalg.det(A), np.linalg.matrix_rank(A), np.linalg.eigvals(A))   # → 5.000000000000001 2 [1.382 3.618]
+print(np.linalg.matrix_rank(S), np.linalg.eigvals(S), np.linalg.svd(S, compute_uv=False))   # → 1 [0. 5.] [5. 0.]
+print(np.linalg.cond(A), np.linalg.cond(S))   # → 2.6180339887498953 2.7556760105735884e+16（S 的条件数巨大）
+
+A_inv = np.linalg.inv(A)
+print(A_inv)                                  # → [[ 0.6 -0.2] [-0.2  0.4]]
+print(np.array([[3., -1.], [-1., 2.]]) / 5)   # → [[ 0.6 -0.2] [-0.2  0.4]]（2×2 公式：ad-bc = 2·3-1·1 = 5）
+print(A @ A_inv)                              # → [[ 1.  0.] [-0.  1.]]
+
+U, s, Vt = np.linalg.svd(A)                   # 用 SVD 求逆：奇异值取倒数
+print(np.allclose(Vt.T @ np.diag(1 / s) @ U.T, A_inv))   # → True
+
+b = np.array([3., 5.])                        # 解方程 Ax = b
+print(np.linalg.solve(A, b))                  # → [0.8 1.4]
+np.linalg.inv(S)                              # → LinAlgError: Singular matrix
+```
+
+> [!WARNING]
+> - **非方阵没有逆**，只有伪逆。`np.linalg.inv` 遇到非方阵报 `LinAlgError: Last 2 dimensions of the array must be square`。
+> - 不要用 `det == 0` 判断：浮点数很少正好等于 0，而且行列式的大小和「接近不可逆」没关系。`np.eye(100) * 0.1` 完全可逆，行列式却是 $10^{-100}$；`[[1, 1], [1, 1.000001]]` 行列式约 $10^{-6}$，条件数是 $4\times10^6$，几乎不可逆。看 `matrix_rank` 或 `cond`。
+> - 条件数大（「病态」矩阵）时，`inv` 不报错但结果误差很大：输入差一点点，解差很多。
+> - 解方程优先用 `solve`：比 `inv(A) @ b` 更快、误差更小。
+
+### 4.3 不可逆怎么办：伪逆与最小二乘
+
+解方程 $\mathbf{A}\boldsymbol{x}=\boldsymbol{y}$，如果 $\mathbf{A}$ 不是方阵或者不可逆，就找一个矩阵 $\mathbf{B}$ 让 $\boldsymbol{x}=\mathbf{B}\boldsymbol{y}$「尽量好」，这个 $\mathbf{B}$ 就是 Moore-Penrose 伪逆 $\mathbf{A}^+$。可逆时伪逆就等于逆。
 
 | 内容 | 公式 | 说明 |
 | --- | --- | --- |
 | 定义（课件） | $\mathbf{A}^+=\lim_{\alpha\to0}(\mathbf{A}^T\mathbf{A}+\alpha\mathbf{I})^{-1}\mathbf{A}^T$ | 理论定义，实际不这么算 |
-| 计算公式 | $\mathbf{A}^+=\mathbf{V}\mathbf{D}^+\mathbf{U}^T$ | 先做 SVD；$\mathbf{D}^+$：把 $\mathbf{D}$ 的非零元素取倒数，再转置 |
+| 计算公式 | $\mathbf{A}^+=\mathbf{V}\mathbf{D}^+\mathbf{U}^T$ | 先做 SVD（[第 3 章](#ch03)）；$\mathbf{D}^+$：**非零**奇异值取倒数、0 保持 0，再转置 |
 | 超定（方程比未知数多，一般无解） | $\boldsymbol{x}=\mathbf{A}^+\boldsymbol{y}$ 是**最小二乘解** | 让误差 $\lVert\mathbf{A}\boldsymbol{x}-\boldsymbol{y}\rVert_2$ 最小；列满秩时 $\mathbf{A}^+=(\mathbf{A}^T\mathbf{A})^{-1}\mathbf{A}^T$（左逆） |
 | 欠定（方程比未知数少，无穷多解） | $\boldsymbol{x}=\mathbf{A}^+\boldsymbol{y}$ 是**最小范数解** | 所有解里 $\lVert\boldsymbol{x}\rVert_2$ 最小的；行满秩时 $\mathbf{A}^+=\mathbf{A}^T(\mathbf{A}\mathbf{A}^T)^{-1}$（右逆） |
-| NumPy | `np.linalg.pinv(A)`、`np.linalg.lstsq(A, y)` | 解方程时优先用 `lstsq`，不必显式求伪逆 |
+| NumPy | `np.linalg.pinv(A)`、`np.linalg.lstsq(A, y)` | 解方程时优先用 `lstsq` |
 
-课件说「左边对应超定问题的最小二乘解，右边对应欠定问题的最小范数解」，指的就是表里的左逆和右逆两种情况。
+课件说「左边对应超定问题的最小二乘解，右边对应欠定问题的最小范数解」，指的就是表里的左逆和右逆。线性回归就是超定问题：样本数（方程）远多于参数（未知数）。
 
 ```python
 # 超定：用直线 y = b + w·x 拟合 3 个点 (1,1) (2,2) (3,2)，3 个方程 2 个未知数
@@ -319,19 +474,13 @@ print(np.linalg.inv(X.T @ X) @ X.T @ y)        # → [0.6667 0.5   ]（正规方
 # 欠定：x₁ + x₂ = 2，有无穷多解
 M = np.array([[1., 1.]])
 print(np.linalg.pinv(M) @ np.array([2.]))      # → [1. 1.]（范数最小的那个解）
-
-# 用 SVD 手算伪逆
-U, s, Vt = np.linalg.svd(X, full_matrices=False)
-print(np.allclose(Vt.T @ np.diag(1 / s) @ U.T, np.linalg.pinv(X)))   # → True
-np.linalg.inv(X)                               # → LinAlgError: Last 2 dimensions of the array must be square
 ```
 
 > [!WARNING]
-> - `np.linalg.inv` 只能用于可逆方阵；非方阵直接报错，奇异方阵报 `Singular matrix`。这两种情况都可以用 `pinv`。
-> - 正规方程 $(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\boldsymbol{y}$ 在特征高度相关时数值不稳定，实际用 `lstsq` 或 `pinv`（内部走 SVD）。
-> - 课件定义里的 $(\mathbf{A}^T\mathbf{A}+\alpha\mathbf{I})^{-1}\mathbf{A}^T$ 去掉极限、让 $\alpha$ 取一个正数，就是**岭回归**（L2 正则的线性回归）的解。
+> - 正规方程 $(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\boldsymbol{y}$ 在特征高度相关时 $\mathbf{X}^T\mathbf{X}$ 接近奇异，误差很大；实际用 `lstsq` 或 `pinv`（内部走 SVD）。
+> - 课件定义里的 $(\mathbf{A}^T\mathbf{A}+\alpha\mathbf{I})^{-1}\mathbf{A}^T$ 去掉极限、让 $\alpha$ 取一个正数，就是**岭回归**（L2 正则的线性回归）的解：加 $\alpha\mathbf{I}$ 让矩阵一定可逆。
 
-🧪 **读代码题**：$\mathbf{S}$ 不可逆（第二行是第一行的 2 倍），`pinv` 打印什么？
+🧪 **读代码题**：$\mathbf{S}$ 不可逆（第二行是第一行的 2 倍），下面打印什么？
 
 ```python
 S = np.array([[1., 2.], [2., 4.]])
@@ -347,7 +496,7 @@ print(np.linalg.pinv(S))
  [0.08 0.16]]
 ```
 
-秩为 1，`inv` 会报错，`pinv` 照样能算。$\mathbf{S}$ 只有一个非零奇异值 5，伪逆是 $\mathbf{S}^T/25$，即每个元素除以 25。
+秩为 1，`inv` 会报错，`pinv` 照样能算。$\mathbf{S}$ 的奇异值是 5 和 0：伪逆只把 5 取倒数变成 0.2，0 保持不变，结果是 $\mathbf{S}^T/25$，即每个元素除以 25。
 
 </details>
 
@@ -355,9 +504,9 @@ print(np.linalg.pinv(S))
 
 ---
 
-<a id="ch06"></a>
+<a id="ch05"></a>
 
-## 📐 6. 距离：曼哈顿、欧氏、闵氏、切比雪夫
+## 📐 5. 距离：曼哈顿、欧氏、闵氏、切比雪夫
 
 > [!NOTE]
 > **读法**：两个向量 $A=[x_{11},\dots,x_{1n}]^T$、$B=[x_{21},\dots,x_{2n}]^T$ 的距离 $d_{12}$，就是差向量 $A-B$ 的范数。用哪种范数，就是哪种距离。
@@ -391,7 +540,7 @@ for p in [1, 2, 4, 10, 50]:                    # 点 (0,0) 到 (3,4)，p 越大�
 > [!WARNING]
 > - **课件勘误**：闵氏距离公式（第 12、15 页）写成了 $\sqrt[p]{\sum(x_{1k}-x_{2k})^p}$，漏了**绝对值**。$p$ 是奇数时差值的负号会留下来，结果可能是负数或 `nan`（见读代码题）。
 > - 欧氏距离对特征的**量纲**敏感：一个特征以米为单位、一个以克为单位，克的那一维会主导距离。算距离前先标准化。
-> - 维度很高时，各点之间的欧氏距离会变得差不多（维度灾难），高维向量检索更常用余弦相似度（[下一章](#ch07)）。
+> - 维度很高时，各点之间的欧氏距离会变得差不多（维度灾难），高维向量检索更常用余弦相似度（[下一章](#ch06)）。
 
 🧪 **读代码题**：照课件公式（不加绝对值）算 $p=3$ 的闵氏距离，打印什么？
 
@@ -417,9 +566,9 @@ nan
 
 ---
 
-<a id="ch07"></a>
+<a id="ch06"></a>
 
-## 🧭 7. 相似度：余弦、汉明、杰卡德
+## 🧭 6. 相似度：余弦、汉明、杰卡德
 
 > [!NOTE]
 > **读法**：距离越小越像，**相似度越大越像**。余弦看「方向」，汉明看「有几位不同」，杰卡德看「集合重合了多少」。

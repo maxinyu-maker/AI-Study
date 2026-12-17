@@ -14,7 +14,7 @@
 | # | 章节 | 复习时先回答 |
 | :-: | --- | --- |
 | 1 | [🖼️ Figure、Axes 与 Seaborn](#ch01) | 一张图里有两个子图，`plt.title("…")` 加到了哪个子图上？ |
-| 2 | [📊 一个数值变量的分布](#ch02) | 箱线图外面单独画出来的点是什么意思？ |
+| 2 | [📊 一个数值变量的分布](#ch02) | 箱线图外面的小圆圈是什么，怎么去掉？ |
 | 3 | [🏷️ 类别数据](#ch03) | `sns.barplot` 的柱子高度是个数还是平均值？ |
 | 4 | [🔗 两个数值变量的关系](#ch04) | 几百个点叠在一起看不清哪里最密，有哪几种画法？ |
 | 5 | [🧮 多个变量](#ch05) | 相关系数为 0，就说明两个变量没有关系吗？ |
@@ -168,28 +168,32 @@ plt.close(fig)
 | 图 | 写法 | 关键参数 |
 | --- | --- | --- |
 | 直方图 | `sns.histplot(data=, x=)` | `bins=` 箱数，`binwidth=` 箱宽，`discrete=True` 每个整数一箱，`stat="density"` 纵轴改成密度，`kde=True` 叠加密度曲线 |
-| 箱线图 | `sns.boxplot(data=, x=)` | 箱子是 Q1~Q3，中线是中位数；须线延伸到 1.5×IQR 以内最远的点，超出的单独画点（IQR = Q3 - Q1）。`whis=` 改 1.5 这个倍数，`width=` 箱子宽度，`medianprops=` 中位数线的样式 |
+| 箱线图 | `sns.boxplot(data=, x=)` | 箱子是 Q1~Q3，中线是中位数；须线延伸到 1.5×IQR 以内最远的点，超出的叫离群点，默认每个画成一个空心小圆圈（IQR = Q3 - Q1）。`whis=` 改 1.5 这个倍数，`showfliers=False` 不画离群点，`width=` 箱子宽度，`color=` 填充色，`linecolor=` 线条颜色（包括中位数线） |
 | 密度图 | `sns.kdeplot(data=, x=)` | `bw_adjust=` 平滑程度（小于 1 更细致，大于 1 更平滑），`fill=True` 填充曲线下方，`cut=` 曲线超出数据范围多远 |
 
 <!-- fig: assets/mpl-distribution.png -->
 ```python
 print(round(nba["salary"].median(), 2), round(nba["salary"].mean(), 2))   # → 2.84 4.84
+q1, q3 = nba["salary"].quantile([0.25, 0.75])
+upper = q3 + 1.5 * (q3 - q1)                              # 须线最远到这里，超过的是离群点
+print(round(upper, 2), (nba["salary"] > upper).sum())     # → 14.68 35
 
 fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
 sns.histplot(data=nba, x="height", binwidth=2.54, kde=True, ax=axes[0])
 axes[0].set(title="直方图：身高", xlabel="身高（cm）", ylabel="人数")
 sns.boxplot(data=nba, x="salary", width=0.5, ax=axes[1],
-            medianprops={"color": "white", "linewidth": 2})   # 中位数线改成白色加粗
-axes[1].set(title="箱线图：薪资", xlabel="薪资（百万美元）")
+            color="lightblue", linecolor="black",   # 浅色箱子、黑色线条，中位数线才看得清
+            showfliers=False)                       # 不画离群点（默认每个画成一个小圆圈）
+axes[1].set(title="箱线图：薪资（不画离群点）", xlabel="薪资（百万美元）")
 sns.kdeplot(data=nba, x="Age", bw_adjust=0.5, fill=True, ax=axes[2])
 axes[2].set(title="密度图：年龄", xlabel="年龄", ylabel="密度")
 fig.tight_layout()
 plt.show()
 ```
 
-![三个子图：身高直方图大致对称，集中在 200 cm 附近；薪资箱线图中位数约 284 万美元，右侧有一串高薪离群点；年龄密度图在 24 岁左右最高，向右拖尾](assets/mpl-distribution.png)
+![三个子图：身高直方图大致对称，集中在 200 cm 附近；薪资箱线图是浅蓝色的箱子，箱子里的黑线是中位数，约 284 万美元，偏向箱子左边；右须线延伸到约 1426 万，比左须线长得多，须线外没有画离群点；年龄密度图在 24 岁左右最高，向右拖尾](assets/mpl-distribution.png)
 
-薪资是右偏的：少数高薪球员把平均数（484 万）拉到了中位数（284 万）上面。箱线图右边那串点就是这些高薪球员，是真实数据，不是错误。
+薪资是右偏的：少数高薪球员把平均数（484 万）拉到了中位数（284 万）上面。箱线图上也看得出来：中位数线偏向箱子左边，右须线比左须线长得多。薪资超过 Q3 + 1.5×IQR（约 1468 万）的 35 人是离群点，Seaborn 默认每人画一个空心小圆圈，在须线右边排成一串；这里加了 `showfliers=False`，不画这些圆圈。
 
 > [!WARNING]
 > - 箱数会改变直方图的形状。身高按英寸记录，相邻两个值差 2.54 cm；箱宽比这个小时，有的箱子落不到任何值，直方图变成一根有一根没有的梳子状。这时把 `binwidth` 设成 2.54（正好一英寸）；数据本身是整数（比如直接用英寸）时，也可以用 `discrete=True`。
@@ -197,9 +201,10 @@ plt.show()
 > - 课程里的 `shade=True` 已弃用，改成 `fill=True`（现在会给出 FutureWarning，Seaborn 0.14 起报错）。
 > - 密度曲线会延伸到数据范围之外：年龄、薪资这类有下限的数据，曲线会越过下限。用 `cut=0` 截在数据范围内。
 > - 课程把 `cut` 解释成“以标准差为单位”，实际单位是平滑带宽（bandwidth）。
-> - 箱子填充成深色时，默认的深灰色中位数线几乎看不见，而中位数正是箱线图里最重要的那条线。用 `medianprops={"color": "white", "linewidth": 2}` 改成白色加粗（第 6 章同样处理）。
+> - 箱线图的线条颜色默认按填充色自动算，填充色越深，线也越深。这里的 `colorblind` 调色板颜色很深，深灰色的中位数线落在深色箱子上几乎看不见，而中位数正是箱线图里最重要的那条线。所以上面用浅色填充（`color="lightblue"`）、黑色线条（`linecolor="black"`）；分组画时用 `palette="pastel"`（[第 6 章](#ch06)）。
+> - `showfliers=False` 只是不画离群点，数据还在，平均数照样被它们拉高。坐标轴也只画到须线末端（这里横轴到 15 左右，画离群点时到 25），图上既看不出最高薪资，也看不出须线外还有 35 个人。所以上面在标题里注明了“不画离群点”，须线外的人数用代码算出来。
 
-🧪 **读代码题**：画这组数的箱线图，箱子的下边、中线、上边分别在哪？哪个点会单独画出来？
+🧪 **读代码题**：画这组数的箱线图，箱子的下边、中线、上边分别在哪？哪个点会画成小圆圈？
 
 ```python
 x = np.array([1, 2, 3, 4, 5, 6, 7, 8, 30])
@@ -218,7 +223,7 @@ print(round(x.mean(), 2))
 7.33
 ```
 
-箱子从 3 到 7，中线是 5。上限是 7 + 1.5 × 4 = 13，上须线画到 13 以内最大的 8，30 单独画成一个点。平均数 7.33 被 30 拉高，中位数不受影响，这就是薪资的平均数比中位数大的原因。
+箱子从 3 到 7，中线是 5。上限是 7 + 1.5 × 4 = 13，上须线画到 13 以内最大的 8，30 是离群点，默认画成一个小圆圈。平均数 7.33 被 30 拉高，中位数不受影响，这就是薪资的平均数比中位数大的原因。
 
 </details>
 
@@ -450,8 +455,9 @@ print(round(abs(t["x"].corr(t["x2"])), 2))
 
 | 图 | 写法 | 能看出 |
 | --- | --- | --- |
-| 分组箱线图 | `sns.boxplot(data=, x="role", y="salary", hue="role", dodge=False)` | 中位数、四分位数和离群点；`hue` 和 `x` 用同一列，每个类别一种颜色 |
-| 小提琴图 | `sns.violinplot(data=, x="role", y="salary", hue="role", dodge=False, inner="box", cut=0)` | 分布的形状，比如有没有两个峰；`inner="box"` 在里面画一个小箱线图，白点是中位数 |
+| 分组箱线图 | `sns.boxplot(data=, x="role", y="salary", hue="role", dodge=False)` | 中位数和四分位数，默认还画离群点（`showfliers=False` 不画，见[第 2 章](#ch02)）；`hue` 和 `x` 用同一列，每个类别一种颜色 |
+| 小提琴图 | `sns.violinplot(data=, x="role", y="salary", hue="role", dodge=False, inner="box", cut=0)` | 分布的形状，比如有没有两个峰；`inner="box"` 在里面画一个小箱线图：粗线是箱子，细线是须线，白色短横线是中位数（不画离群点） |
+| 颜色 | `palette="pastel", linecolor="black"` | 浅色填充、黑色线条，中位数线才看得清（[第 2 章](#ch02)） |
 | 小提琴宽度 | `density_norm="area"`（默认）/ `"count"` / `"width"` | 面积相同 / 面积和人数成正比 / 宽度相同 |
 | 顺序 | `order=[…]`，或者把列转成有序的 `pd.Categorical` | 类别从左到右的顺序 |
 
@@ -459,14 +465,17 @@ print(round(abs(t["x"].corr(t["x2"])), 2))
 ```python
 print(nba.groupby("role")["salary"].agg(["count", "median", "mean"]).round(2))
 
-median = {"color": "white", "linewidth": 2}         # 同第 2 章：中位数线改成白色加粗
 fig, axes = plt.subplots(1, 3, figsize=(15, 4.2))   # 不共用纵轴，否则箱线图也会跟着画到负数
-sns.boxplot(data=nba, x="role", y="salary", hue="role", dodge=False, medianprops=median, ax=axes[0])
-axes[0].set(title="箱线图")
-sns.violinplot(data=nba, x="role", y="salary", hue="role", dodge=False, inner="box", ax=axes[1])
+sns.boxplot(data=nba, x="role", y="salary", hue="role", dodge=False, ax=axes[0],
+            palette="pastel", linecolor="black",   # 同第 2 章：浅色箱子、黑色线条
+            showfliers=False)                      # 同第 2 章：不画离群点
+axes[0].set(title="箱线图（不画离群点）")
+sns.violinplot(data=nba, x="role", y="salary", hue="role", dodge=False,
+               palette="pastel", linecolor="black", inner="box", ax=axes[1])
 axes[1].axhline(0, color="black", linewidth=1)
 axes[1].set(title="小提琴图（默认）：画到了 0 以下")
-sns.violinplot(data=nba, x="role", y="salary", hue="role", dodge=False, inner="box", cut=0, ax=axes[2])
+sns.violinplot(data=nba, x="role", y="salary", hue="role", dodge=False,
+               palette="pastel", linecolor="black", inner="box", cut=0, ax=axes[2])
 axes[2].set(title="小提琴图（cut=0）")
 for ax in axes:
     ax.set(xlabel="", ylabel="薪资（百万美元）")
@@ -482,15 +491,16 @@ role
 中锋       78    3.81  5.97
 ```
 
-![三个子图比较后卫、前锋、中锋的薪资：箱线图中白线是中位数，三类都在 200 万到 400 万美元之间，中锋最高，三类都有高薪离群点；默认的小提琴图底部延伸到了 0 以下；加 cut=0 后截在最低薪资处](assets/mpl-box-violin.png)
+![三个子图比较后卫、前锋、中锋的薪资：箱线图中箱子里的黑线是中位数，三类都在 200 万到 400 万美元之间，中锋最高，箱子和上须线也最长，没有画离群点；默认的小提琴图底部延伸到了 0 以下；加 cut=0 后截在最低和最高薪资之间，顶部能看到箱线图没画出来的高薪](assets/mpl-box-violin.png)
 
 > [!WARNING]
 > - 小提琴图默认把密度曲线延伸到数据范围之外（`cut=2`，单位是带宽），薪资不可能是负数，图上却画到了 0 以下。用 `cut=0`。
 > - 课程里的 `scale="width"` 已改名为 `density_norm="width"`。宽度统一以后，看不出哪个类别人多。
 > - 类别默认按数据里出现的先后排列，每次读到的数据顺序不同，图就不同；用 `order=` 固定，或者像准备代码那样把列转成有序的 `Categorical`。
-> - 同一个类别在所有图里用同一种颜色：散点图里后卫是蓝色，箱线图里也应该是蓝色。固定类别顺序就能做到。
+> - 同一个类别在所有图里用同一种颜色：散点图里后卫是蓝色，箱线图里也应该是蓝色。固定类别顺序就能做到。`pastel` 和准备代码里的 `colorblind` 都按蓝、橙、绿的顺序取色，只是更浅，换成浅色后类别和颜色仍然对得上。
 > - `hue` 和 `x` 是同一个 `Categorical` 列时，箱子和小提琴会变窄、偏离刻度中心：Seaborn 判断要不要并排画时，把没出现过的组合（比如“后卫 × 中锋”）也算了进去，以为每个刻度要并排画 3 个。加 `dodge=False`。
-> - `sharey=True` 让所有子图用同一个纵轴范围：默认的小提琴图画到了负数，共用纵轴的箱线图也会跟着显示到负数，看起来像薪资可以为负。所以上面的图没有共用纵轴。
+> - 箱线图加了 `showfliers=False`（[第 2 章](#ch02)），纵轴只到 20 左右；小提琴图的轮廓用到了全部数据，`cut=0` 时一直画到最高的 2500 万。三个子图的纵轴范围不一样，比较前先看刻度。
+> - `sharey=True` 让所有子图用同一个纵轴范围，方便比较高度（[第 4 章](#ch04)）；但默认的小提琴图画到了负数，共用纵轴的箱线图也会跟着显示到负数，看起来像薪资可以为负。所以上面的图没有共用纵轴。
 
 🧪 **读代码题**：两个子图的横轴从左到右分别是什么？
 

@@ -61,75 +61,128 @@ def norm_balls():
     save(fig, "la-norm-balls.png")
 
 
-# 2. 常见分布：上排离散（概率质量），下排连续（概率密度）
-def distributions():
-    fig, axes = plt.subplots(2, 4, figsize=(15, 6.6))
-    w = 0.26
+# 2a. 离散分布：伯努利、几何、二项、泊松
+def discrete_distributions():
+    fig, axes = plt.subplots(2, 2, figsize=(10, 6.6))
+    w = 0.3
 
     ax = axes[0, 0]
     for i, p in enumerate([0.3, 0.7]):
         ax.bar(np.array([0, 1]) + (i - 0.5) * w, stats.bernoulli(p).pmf([0, 1]), width=w, color=C[i], label=f"p={p}")
     ax.set_xticks([0, 1])
     ax.set_ylim(0, 0.95)
-    ax.set_title("伯努利分布 B(1, p)")
+    ax.legend(loc="upper center")
+    ax.set_title("伯努利分布 B(1, p)：做 1 次，成功记 1")
 
     ax = axes[0, 1]
     k = np.arange(1, 13)
     for i, p in enumerate([0.2, 0.5]):
         ax.bar(k + (i - 0.5) * w, stats.geom(p).pmf(k), width=w, color=C[i], label=f"p={p}")
+    ax.legend()
     ax.set_title("几何分布 G(p)：第 k 次才首次成功")
 
-    ax = axes[0, 2]
+    ax = axes[1, 0]
     k = np.arange(0, 31)
     for i, (n, p) in enumerate([(10, 0.5), (30, 0.5), (30, 0.8)]):
         ax.plot(k, stats.binom(n, p).pmf(k), "o-", ms=3.5, lw=1.2, color=C[i], label=f"n={n}, p={p}")
-    ax.set_title("二项分布 B(n, p)")
+    ax.legend()
+    ax.set_title("二项分布 B(n, p)：做 n 次，成功 k 次")
 
-    ax = axes[0, 3]
+    ax = axes[1, 1]
     k = np.arange(0, 26)
     for i, lam in enumerate([1, 4, 10]):
         ax.plot(k, stats.poisson(lam).pmf(k), "o-", ms=3.5, lw=1.2, color=C[i], label=f"λ={lam}")
-    ax.set_title("泊松分布 P(λ)")
+    ax.legend()
+    ax.set_title("泊松分布 P(λ)：平均 λ 次，实际发生 k 次")
 
+    for ax in axes.ravel():
+        ax.set_ylabel("P(X = k)")
+        ax.set_xlabel("k")
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    fig.tight_layout()
+    save(fig, "prob-discrete.png")
+
+
+# 2b. n 大 p 小时二项分布接近泊松分布
+def binom_poisson():
+    fig, ax = plt.subplots(figsize=(6, 3.4))
+    k = np.arange(0, 13)
+    w = 0.38
+    ax.bar(k - w / 2, stats.binom(1000, 0.003).pmf(k), width=w, color=C[0], label="二项 B(1000, 0.003)")
+    ax.bar(k + w / 2, stats.poisson(3).pmf(k), width=w, color=C[1], label="泊松 P(3)")
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    ax.set_xlabel("k")
+    ax.set_ylabel("P(X = k)")
+    ax.legend()
+    ax.set_title("n 很大、p 很小时，二项分布 ≈ 泊松分布（λ = np = 3）")
+    fig.tight_layout()
+    save(fig, "prob-binom-poisson.png")
+
+
+# 2c. 连续分布：正态、均匀、指数，以及正态分布的 68-95-99.7 规则
+def continuous_distributions():
+    fig, axes = plt.subplots(2, 2, figsize=(10, 6.6))
+
+    ax = axes[0, 0]
     x = np.linspace(-5, 5, 600)
-    ax = axes[1, 0]
     for i, (mu, s) in enumerate([(0, 1), (0, 0.5), (2, 1.5)]):
         ax.plot(x, stats.norm(mu, s).pdf(x), color=C[i], label=f"μ={mu}, σ={s}")
-    ax.set_title("正态分布 N(μ, σ²)")
+    ax.legend()
+    ax.set_title("正态分布 N(μ, σ²)：μ 定位置，σ 定胖瘦")
 
-    ax = axes[1, 1]
+    ax = axes[0, 1]
+    x = np.linspace(-3.5, 3.5, 700)
+    y = stats.norm.pdf(x)
+    ax.plot(x, y, color=TEXT2, lw=1.5)
+    for k, c, a in [(3, C[0], 0.25), (2, C[0], 0.45), (1, C[0], 0.75)]:
+        m = np.abs(x) <= k
+        ax.fill_between(x[m], 0, y[m], color=c, alpha=a, lw=0)
+    for k, txt, yy in [(1, "68.3%", 0.18), (2, "95.4%", 0.035), (3, "99.7%", 0.006)]:
+        ax.annotate(f"±{k}σ：{txt}", (k, yy), xytext=(k + 0.15, yy + 0.05 + (3 - k) * 0.03), color=TEXT2, fontsize=9,
+                    arrowprops=dict(arrowstyle="-", color="#999999", lw=0.8))
+    ax.set_xticks(range(-3, 4))
+    ax.set_xticklabels(["-3σ", "-2σ", "-σ", "μ", "σ", "2σ", "3σ"])
+    ax.set_title("正态分布的 68-95-99.7 规则")
+
+    ax = axes[1, 0]
     x = np.linspace(-2.5, 4.5, 1401)
     for i, (a, b) in enumerate([(0, 1), (-1, 3), (-2, 4)]):
         ax.plot(x, stats.uniform(loc=a, scale=b - a).pdf(x), color=C[i], label=f"a={a}, b={b}")
-    ax.set_title("均匀分布 U(a, b)")
+    ax.legend()
+    ax.set_title("均匀分布 U(a, b)：区间里每处一样高")
 
-    ax = axes[1, 2]
+    ax = axes[1, 1]
     x = np.linspace(0, 6, 600)
     for i, lam in enumerate([0.5, 1, 2]):
         ax.plot(x, stats.expon(scale=1 / lam).pdf(x), color=C[i], label=f"λ={lam}")
-    ax.set_title("指数分布 E(λ)")
+    ax.legend()
+    ax.set_title("指数分布 E(λ)：等多久才发生")
 
-    # 第 8 格：二项分布 n 大 p 小时接近泊松
-    ax = axes[1, 3]
-    k = np.arange(0, 13)
-    ax.bar(k - w / 2, stats.binom(1000, 0.003).pmf(k), width=w, color=C[0], label="二项 B(1000, 0.003)")
-    ax.bar(k + w / 2, stats.poisson(3).pmf(k), width=w, color=C[1], label="泊松 P(3)")
-    ax.set_title("n 大 p 小时，二项 ≈ 泊松(λ=np)")
-
-    for ax in [*axes[0], axes[1, 3]]:
-        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-    for ax in axes[0]:
-        ax.set_ylabel("P(X = k)")
-        ax.legend(loc="upper center" if ax is axes[0, 0] else "best")
-    for ax in axes[1]:
-        ax.legend()
-    for ax in axes[1, :3]:
+    for ax in axes.ravel():
         ax.set_ylabel("密度 f(x)")
-    axes[1, 3].set_ylabel("P(X = k)")
-    fig.text(0.005, 0.74, "离散", rotation=90, fontsize=13, color=TEXT, va="center")
-    fig.text(0.005, 0.27, "连续", rotation=90, fontsize=13, color=TEXT, va="center")
-    fig.tight_layout(rect=(0.015, 0, 1, 1))
-    save(fig, "prob-distributions.png")
+        ax.set_xlabel("x")
+    fig.tight_layout()
+    save(fig, "prob-continuous.png")
+
+
+# 2d. 最大似然估计：10 次抛硬币 7 次正面，哪个 p 让这件事最可能发生
+def mle_coin():
+    p = np.linspace(0, 1, 501)
+    lik = p ** 7 * (1 - p) ** 3
+    fig, ax = plt.subplots(figsize=(6.4, 3.6))
+    ax.plot(p, lik, color=C[0])
+    for pp in [0.3, 0.5, 0.7, 0.9]:
+        v = pp ** 7 * (1 - pp) ** 3
+        ax.scatter([pp], [v], color=C[1] if pp == 0.7 else C[0], s=40, zorder=3)
+        dx, ha = {0.3: (-0.03, "right"), 0.5: (-0.03, "right"), 0.7: (0.03, "left"), 0.9: (0.03, "left")}[pp]
+        ax.annotate(f"p={pp}：{v:.5f}", (pp, v), xytext=(pp + dx, v + 0.00012), ha=ha, color=TEXT if pp == 0.7 else TEXT2, fontsize=9)
+    ax.axvline(0.7, color=C[1], lw=1, ls="--")
+    ax.set_ylim(0, 0.0029)
+    ax.set_xlabel("候选的正面概率 p")
+    ax.set_ylabel("出现「7 正 3 反」的概率")
+    ax.set_title("最大似然：p = 0.7 时，看到这组数据的可能性最大")
+    fig.tight_layout()
+    save(fig, "prob-mle.png")
 
 
 # 3. 二元熵 和 交叉熵损失
@@ -226,9 +279,85 @@ def gd_vs_sgd():
     save(fig, "opt-gd-vs-sgd.png")
 
 
+# 6. PCA：二维相关数据的主成分方向
+def pca():
+    rng = np.random.default_rng(0)
+    X = rng.multivariate_normal([0, 0], [[3, 1.8], [1.8, 1.6]], 300)
+    Xc = X - X.mean(axis=0)
+    U, s, Vt = np.linalg.svd(Xc, full_matrices=False)
+    var = s ** 2 / (len(X) - 1)
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.4))
+    ax = axes[0]
+    ax.scatter(Xc[:, 0], Xc[:, 1], s=10, color=C[0], alpha=0.45, lw=0)
+    for i, c in enumerate([C[1], C[2]]):
+        d = Vt[i] * np.sqrt(var[i]) * 2
+        ax.annotate("", xy=d, xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=c, lw=2.2))
+        ax.text(d[0] * 1.08, d[1] * 1.08 + (0.25 if i == 0 else 0), f"第 {i + 1} 主成分\n方差 {var[i]:.2f}", color=TEXT, fontsize=9,
+                ha="left" if d[0] > 0 else "right")
+    ax.set_aspect("equal")
+    ax.set_xlim(-6, 6)
+    ax.set_ylim(-4.5, 4.5)
+    ax.set_xlabel("特征 1（已去均值）")
+    ax.set_ylabel("特征 2（已去均值）")
+    ax.set_title("PCA 找到方差最大的方向 = SVD 的右奇异向量")
+
+    ax = axes[1]
+    Z = Xc @ Vt[0]
+    ax.scatter(Z, np.zeros_like(Z) + rng.uniform(-0.08, 0.08, len(Z)), s=10, color=C[1], alpha=0.5, lw=0)
+    ax.set_ylim(-1, 1)
+    ax.set_yticks([])
+    ax.set_xlabel("投影到第 1 主成分上的坐标")
+    ax.set_title(f"降到 1 维：保留了 {var[0] / var.sum():.0%} 的方差")
+    fig.tight_layout()
+    save(fig, "la-pca.png")
+
+
+# 7. 信息论总结：熵的韦恩图 + 交叉熵 = 熵 + KL
+def info_summary():
+    from matplotlib.patches import Circle
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.6), gridspec_kw={"width_ratios": [1.35, 1]})
+    ax = axes[0]
+    ax.add_patch(Circle((-0.55, 0), 1.0, facecolor=C[0], alpha=0.22, edgecolor=C[0], lw=2))
+    ax.add_patch(Circle((0.55, 0), 1.0, facecolor=C[1], alpha=0.22, edgecolor=C[1], lw=2))
+    ax.text(-1.05, 0, "H(X|Y)\n0.72", ha="center", va="center", fontsize=11, color=TEXT)
+    ax.text(1.05, 0, "H(Y|X)\n0.72", ha="center", va="center", fontsize=11, color=TEXT)
+    ax.text(0, 0, "I(X;Y)\n0.28", ha="center", va="center", fontsize=11, color=TEXT)
+    ax.text(-0.55, 1.12, "H(X) = 1.00", ha="center", fontsize=11, color=C[0])
+    ax.text(0.55, -1.22, "H(Y) = 1.00", ha="center", fontsize=11, color=C[1])
+    ax.annotate("", xy=(-1.55, -1.45), xytext=(1.55, -1.45), arrowprops=dict(arrowstyle="<->", color=TEXT2, lw=1.2))
+    ax.text(0, -1.62, "两个圆合起来：联合熵 H(X,Y) = 1.72", ha="center", va="top", fontsize=10, color=TEXT2)
+    ax.set_xlim(-1.9, 1.9)
+    ax.set_ylim(-1.95, 1.45)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title("一对随机变量：天气 X 和带伞 Y（单位 bit）")
+
+    ax = axes[1]
+    hp, kl = np.log(2), 0.5108
+    ax.barh([1], [hp], color=C[2], height=0.5)
+    ax.barh([1], [kl], left=[hp], color=C[3], height=0.5)
+    ax.barh([0], [hp + kl], color=C[0], height=0.5)
+    ax.text(hp / 2, 1, f"熵 H(P)\n{hp:.3f}", ha="center", va="center", fontsize=10, color=TEXT)
+    ax.text(hp + kl / 2, 1, f"KL\n{kl:.3f}", ha="center", va="center", fontsize=10, color=TEXT)
+    ax.text((hp + kl) / 2, 0, f"交叉熵 H(P,Q) = {hp + kl:.3f}", ha="center", va="center", fontsize=10, color="white")
+    ax.set_yticks([0, 1])
+    ax.set_yticklabels(["交叉熵", "熵 + KL"])
+    ax.set_xlim(0, 1.35)
+    ax.set_xlabel("nat")
+    ax.grid(False)
+    ax.set_title("两个分布：真实 P=[0.5,0.5]，预测 Q=[0.9,0.1]")
+    fig.tight_layout()
+    save(fig, "info-summary.png")
+
+
 if __name__ == "__main__":
     norm_balls()
-    distributions()
+    discrete_distributions()
+    binom_poisson()
+    continuous_distributions()
+    mle_coin()
     entropy_curves()
     gd_learning_rates()
     gd_vs_sgd()
+    pca()
+    info_summary()
